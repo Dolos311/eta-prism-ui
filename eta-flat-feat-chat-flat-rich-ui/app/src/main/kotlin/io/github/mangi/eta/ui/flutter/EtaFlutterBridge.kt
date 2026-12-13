@@ -10,16 +10,25 @@ import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.EventChannel
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
+import io.github.mangi.eta.data.model.ChatBackgroundType
 import io.github.mangi.eta.data.model.ReasoningEffort
 import io.github.mangi.eta.data.repository.AppearanceSettingsRepository
 import io.github.mangi.eta.ui.MainActivity
 import io.github.mangi.eta.ui.app.AgentAppViewModel
 import io.github.mangi.eta.ui.components.chat.shell.ChatBackgroundStorage
+import io.github.mangi.eta.ui.model.AgentChatUiState
 import io.github.mangi.eta.ui.model.AgentMessageUi
+import io.github.mangi.eta.ui.model.AgentModelPickerUiState
+import io.github.mangi.eta.ui.model.ConversationPaneUiState
+import io.github.mangi.eta.ui.model.RunTraceMessageUi
+import io.github.mangi.eta.ui.model.SuggestionChipsMessageUi
 import io.github.mangi.eta.ui.model.SystemNoticeMessageUi
+import io.github.mangi.eta.ui.model.ThinkingMessageUi
+import io.github.mangi.eta.ui.model.ToolActivityMessageUi
+import io.github.mangi.eta.ui.model.ToolActivityStatusUi
+import io.github.mangi.eta.ui.model.ToolSummaryMessageUi
 import io.github.mangi.eta.ui.model.UserMessageUi
 import io.github.mangi.eta.ui.screens.browser.AgentBrowserActivity
-import io.github.mangi.eta.ui.state.AgentAppState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -44,6 +53,10 @@ internal class EtaFlutterBridge(
     private val mainHandler = Handler(Looper.getMainLooper())
     private var eventSink: EventChannel.EventSink? = null
     private var observationJob: Job? = null
+    private var appearanceJob: Job? = null
+
+    @Volatile
+    private var cachedWallpaperPath: String? = null
 
     private var lastStreamingMessageId: String? = null
     private var lastMessageCount: Int = -1
@@ -53,6 +66,7 @@ internal class EtaFlutterBridge(
     fun attach(messenger: BinaryMessenger) {
         MethodChannel(messenger, CHANNEL_ACTIONS).setMethodCallHandler(this)
         EventChannel(messenger, CHANNEL_STATE).setStreamHandler(this)
+        startObservingAppearance()
     }
 
     override fun onListen(arguments: Any?, events: EventChannel.EventSink?) {
@@ -189,8 +203,33 @@ internal class EtaFlutterBridge(
         uri ?: return
         scope.launch(Dispatchers.IO) {
             val savedPath = ChatBackgroundStorage.importWallpaper(context, uri) ?: return@launch
-            AppearanceSettingsRepository.updateCustomWallpaperPath(savedPath)
+            AppearanceSettingsRepository.update { current ->
+                current.copy(
+                    chatBackground = current.chatBackground.copy(
+                        type = ChatBackgroundType.CUSTOM_IMAGE,
+                        customImagePath = savedPath,
+                    ),
+                )
+            }
+            cachedWallpaperPath = savedPath
             mainHandler.post { pushFullSnapshot() }
+        }
+    }
+
+    private fun startObservingAppearance() {
+        if (appearanceJob != null) return
+        appearanceJob = scope.launch {
+            AppearanceSettingsRepository.settingsFlow().collectLatest { appearance ->
+                val nextPath = if (appearance.chatBackground.type == ChatBackgroundType.CUSTOM_IMAGE) {
+                    appearance.chatBackground.customImagePath
+                } else {
+                    null
+                }
+                if (nextPath != cachedWallpaperPath) {
+                    cachedWallpaperPath = nextPath
+                    pushFullSnapshot()
+                }
+            }
         }
     }
 
@@ -240,13 +279,11 @@ internal class EtaFlutterBridge(
     }
 
     private fun emitSnapshot(
-        home: io.github.mangi.eta.ui.model.AgentChatUiState,
-        pane: io.github.mangi.eta.ui.model.ConversationPaneUiState,
-        picker: io.github.mangi.eta.ui.model.AgentModelPickerUiState,
+        home: AgentChatUiState,
+        pane: ConversationPaneUiState,
+        picker: AgentModelPickerUiState,
     ) {
-        val wallpaperPath = runCatching {
-            AppearanceSettingsRepository.currentSettingsOrNull()?.customWallpaperPath
-        }.getOrNull()
+        val wallpaperPath = cachedWallpaperPath
 
         val json = JSONObject().apply {
             put("type", "snapshot")
@@ -281,6 +318,41 @@ internal class EtaFlutterBridge(
                                 put("role", "assistant")
                                 put("content", msg.content)
                                 put("isStreaming", msg.isStreaming)
+                            }
+                            is ThinkingMessageUi -> {
+                                put("role", "assistant")
+                                put("content", "")
+                                put("thinking", msg.content)
+                                put("isStreaming", msg.isStreaming)
+                            }
+                            is ToolActivityMessageUi -> {
+                                val statusLabel = when (msg.status) {
+                                    ToolActivityStatusUi.Running -> "执行中"
+                                    ToolActivityStatusUi.Success -> "已完成"
+                                    ToolActivityStatusUi.Failed -> "失败"
+                                    ToolActivityStatusUi.Unknown -> "未知"
+                                }
+                                val detail = msg.resultSummary?.takeIf { it.isNotBlank() }
+                                    ?: msg.argumentsSummary
+                                put("role", "system")
+                                put("content", "[工具 ${msg.toolName} · $statusLabel] $detail".trim())
+                                put("isStreaming", msg.status == ToolActivityStatusUi.Running)
+                            }
+                            is ToolSummaryMessageUi -> {
+                                put("role", "system")
+                                put("content", "[工具调用摘要] ${msg.tools.joinToString(", ")}")
+                                put("isStreaming", false)
+                            }
+                            is RunTraceMessageUi -> {
+                                val summary = msg.capabilities.joinToString(" · ") { it.title }
+                                put("role", "system")
+                                put("content", if (summary.isBlank()) "[可用能力]" else "[可用能力] $summary")
+                                put("isStreaming", false)
+                            }
+                            is SuggestionChipsMessageUi -> {
+                                put("role", "system")
+                                put("content", msg.prompts.joinToString(" / "))
+                                put("isStreaming", false)
                             }
                             is SystemNoticeMessageUi -> {
                                 put("role", "system")
