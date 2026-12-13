@@ -1,0 +1,23 @@
+name: eta_flutter_ui
+description: Prism UI Flutter module for Kairo Eta Android Agent.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+  flutter: '>=3.47.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  prism_ui: ^0.1.3
+
+dev_dependencies:
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: false
+  module:
+    androidX: true
+    androidPackage: com.eta.kairo.flutter
+    iosBundleIdentifier: com.eta.kairo.flutter

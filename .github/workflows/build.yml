@@ -1,0 +1,50 @@
+name: Build Eta Prism APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: JDK 17 for Flutter AAR
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Build Flutter AAR
+        working-directory: eta_flutter_ui
+        run: |
+          flutter pub get
+          flutter build aar --no-debug --no-profile --target-platform android-arm64
+      - name: JDK 25 for Eta host
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-provider: basic
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ""
+          log-accepted-android-sdk-licenses: false
+      - name: Install Android SDK 37.2 + NDK
+        run: sdkmanager --channel=3 "platforms;android-37.2" "ndk;30.0.16248370"
+      - name: Build Eta coexist APK
+        working-directory: eta-flat-feat-chat-flat-rich-ui
+        run: |
+          chmod +x gradlew
+          ./gradlew --stacktrace :app:assembleCoexist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eta-prism-apk
+          path: eta-flat-feat-chat-flat-rich-ui/app/build/outputs/apk/coexist/*.apk
+          retention-days: 7
