@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
+import 'eta_widgets.dart';
 
 /// Floating LiquidGlass banner toast popup matching Prism UI's top pill notification style.
 class PrismGlassBanner {
@@ -11,7 +13,7 @@ class PrismGlassBanner {
     BuildContext context, {
     required String title,
     String? subtitle,
-    Glyph icon = Glyphs.sparkles,
+    Glyph icon = EtaGlyphs.sparkles,
     Duration duration = const Duration(milliseconds: 2400),
   }) {
     final overlay = Overlay.maybeOf(context);
@@ -102,6 +104,7 @@ class _BannerOverlayState extends State<_BannerOverlay>
               },
               onTap: widget.onDismiss,
               child: LiquidGlass(
+                style: LiquidGlassStyle.banner(colors),
                 borderRadius: BorderRadius.circular(26),
                 child: Container(
                   padding:
@@ -116,7 +119,7 @@ class _BannerOverlayState extends State<_BannerOverlay>
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(widget.icon, size: 18, color: colors.primary),
+                      GlyphIcon(widget.icon, size: 18, color: colors.primary),
                       const SizedBox(width: 10),
                       Flexible(
                         child: Column(
@@ -125,9 +128,9 @@ class _BannerOverlayState extends State<_BannerOverlay>
                           children: [
                             Text(
                               widget.title,
-                              style: context.textTheme.labelMedium.copyWith(
-                                color: colors.onSurface,
-                              ),
+                              style: AppTextStyle.subheadline
+                                  .of(context, emphasized: true)
+                                  .copyWith(color: colors.onSurface),
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -135,9 +138,9 @@ class _BannerOverlayState extends State<_BannerOverlay>
                                 widget.subtitle!.isNotEmpty)
                               Text(
                                 widget.subtitle!,
-                                style: context.textTheme.bodySmall.copyWith(
-                                  color: colors.onSurfaceVariant,
-                                ),
+                                style: AppTextStyle.footnote.of(context).copyWith(
+                                      color: colors.onSurfaceVariant,
+                                    ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                               ),

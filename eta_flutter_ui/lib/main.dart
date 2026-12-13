@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:prism_ui/prism_ui.dart';
 
 import 'bridge/eta_bridge.dart';
@@ -45,10 +46,14 @@ class _EtaPrismAppState extends State<EtaPrismApp> {
 
         return PrismApp(
           title: 'Eta',
-          theme: ThemeData(colorScheme: colorScheme),
-          liquidGlass: _bridge.glassMode,
+          theme: ThemeData(
+            colorScheme: colorScheme,
+            scaffoldBackgroundColor: const Color(0x00000000),
+          ),
+          liquidGlass: _bridge.glassMode.quality,
           localizationsDelegates: const [
             EtaUiLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
           ],
           builder: (context, child) {
             final size = MediaQuery.sizeOf(context);

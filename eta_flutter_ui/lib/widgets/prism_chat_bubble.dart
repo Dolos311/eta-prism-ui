@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
+import 'eta_widgets.dart';
 import '../bridge/eta_bridge.dart';
 import 'prism_glass_banner.dart';
 import 'prism_spring_press.dart';
@@ -25,7 +27,7 @@ class PrismChatBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final isUser = message.role == 'user';
     final colors = context.colorScheme;
-    final useGlass = bridge.glassBubbles && bridge.glassMode != LiquidGlassMode.none;
+    final useGlass = bridge.glassBubbles && bridge.glassMode != EtaGlassMode.none;
 
     final Widget textContent = isLastStreaming
         ? ValueListenableBuilder<String>(
@@ -34,7 +36,7 @@ class PrismChatBubble extends StatelessWidget {
               final display = liveText.isEmpty ? message.content : liveText;
               return Text(
                 display,
-                style: context.textTheme.bodyMedium.copyWith(
+                style: AppTextStyle.body.of(context).copyWith(
                   color: isUser ? colors.onPrimary : colors.onSurface,
                   height: 1.48,
                 ),
@@ -43,7 +45,7 @@ class PrismChatBubble extends StatelessWidget {
           )
         : Text(
             message.content,
-            style: context.textTheme.bodyMedium.copyWith(
+            style: AppTextStyle.body.of(context).copyWith(
               color: isUser ? colors.onPrimary : colors.onSurface,
               height: 1.48,
             ),
@@ -58,7 +60,7 @@ class PrismChatBubble extends StatelessWidget {
           if (!isUser && message.thinking.isNotEmpty) ...[
             Text(
               '思考过程',
-              style: context.textTheme.labelSmall.copyWith(
+              style: AppTextStyle.caption1.of(context, emphasized: true).copyWith(
                 color: colors.primary,
               ),
             ),
@@ -67,7 +69,7 @@ class PrismChatBubble extends StatelessWidget {
               message.thinking,
               maxLines: 3,
               overflow: TextOverflow.ellipsis,
-              style: context.textTheme.bodySmall.copyWith(
+              style: AppTextStyle.footnote.of(context).copyWith(
                 color: colors.onSurfaceVariant,
               ),
             ),
@@ -108,14 +110,11 @@ class PrismChatBubble extends StatelessWidget {
 
     final Widget wrappedBubble = useGlass
         ? LiquidGlass(
+            style: LiquidGlassStyle.regular(colors),
             borderRadius: radius,
             child: bubbleBody,
           )
-        : Surface(
-            color: const Color(0x00000000),
-            borderRadius: radius,
-            child: bubbleBody,
-          );
+        : bubbleBody;
 
     return RepaintBoundary(
       child: Align(
@@ -136,15 +135,15 @@ class PrismChatBubble extends StatelessWidget {
   }
 
   void _showBubbleActions(BuildContext context) {
-    showPrismSheet(
+    showSheet(
       context: context,
       builder: (sheetCtx) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
-        child: ListGroup(
+        child: GroupCard(
           children: [
-            ListRow(
+            TapRow(
               title: const Text('复制内容'),
-              trailing: const Icon(Glyphs.copy),
+              trailing: const GlyphIcon(Glyphs.copy),
               onTap: () {
                 Clipboard.setData(ClipboardData(text: message.content));
                 Navigator.of(sheetCtx).pop();
@@ -155,7 +154,7 @@ class PrismChatBubble extends StatelessWidget {
                 );
               },
             ),
-            ListRow(
+            TapRow(
               title: const Text('引用回复'),
               onTap: () {
                 bridge.invokeAction('quoteMessage', {
@@ -168,7 +167,7 @@ class PrismChatBubble extends StatelessWidget {
               },
             ),
             if (message.role == 'assistant')
-              ListRow(
+              TapRow(
                 title: const Text('重新生成'),
                 onTap: () {
                   bridge.invokeAction('regenerateMessage', {'id': message.id});
@@ -176,7 +175,7 @@ class PrismChatBubble extends StatelessWidget {
                   PrismGlassBanner.show(context, title: '正在重新生成回复…');
                 },
               ),
-            ListRow(
+            TapRow(
               title: const Text('从此处创建对话分支'),
               onTap: () {
                 bridge.invokeAction('branchConversation', {'id': message.id});
@@ -184,7 +183,7 @@ class PrismChatBubble extends StatelessWidget {
                 PrismGlassBanner.show(context, title: '已从此处创建分支');
               },
             ),
-            ListRow(
+            TapRow(
               title: const Text('删除消息'),
               onTap: () {
                 bridge.invokeAction('deleteMessageTurn', {'id': message.id});

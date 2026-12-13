@@ -4,6 +4,26 @@ import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:prism_ui/prism_ui.dart';
 
+/// Three glass tiers: prism_ui itself only has [LiquidGlassQuality]
+/// (standard/ultra) plus null for no glass, so Eta keeps its own enum.
+enum EtaGlassMode {
+  none,
+  standard,
+  ultra;
+
+  LiquidGlassQuality? get quality => switch (this) {
+        EtaGlassMode.none => null,
+        EtaGlassMode.standard => LiquidGlassQuality.standard,
+        EtaGlassMode.ultra => LiquidGlassQuality.ultra,
+      };
+
+  String get label => switch (this) {
+        EtaGlassMode.none => '关闭',
+        EtaGlassMode.standard => '标准玻璃',
+        EtaGlassMode.ultra => '增强透镜',
+      };
+}
+
 class ChatMessageModel {
   const ChatMessageModel({
     required this.id,
@@ -67,7 +87,7 @@ class EtaBridge extends ChangeNotifier {
   Color seedColor = const Color(0xFF007AFF);
   ColorStyle colorStyle = ColorStyle.vivid;
   Brightness brightness = Brightness.dark;
-  LiquidGlassMode glassMode = LiquidGlassMode.ultra;
+  EtaGlassMode glassMode = EtaGlassMode.ultra;
   bool glassBubbles = true;
   String? wallpaperPath;
   double wallpaperBlur = 0.0;
@@ -158,7 +178,7 @@ class EtaBridge extends ChangeNotifier {
     notifyListeners();
   }
 
-  void setGlassMode(LiquidGlassMode m) {
+  void setGlassMode(EtaGlassMode m) {
     glassMode = m;
     notifyListeners();
   }

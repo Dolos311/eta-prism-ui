@@ -1,6 +1,8 @@
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
 import '../bridge/eta_bridge.dart';
+import '../widgets/eta_widgets.dart';
 import '../widgets/prism_chat_bubble.dart';
 import '../widgets/prism_glass_banner.dart';
 import '../widgets/prism_input_dock.dart';
@@ -16,64 +18,51 @@ class ChatHomePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.colorScheme;
 
-    return PrismScaffold(
-      backgroundColor: const Color(0x00000000),
-      appBar: AppBar(
-        leading: PrismSpringPress(
-          pressedScale: 0.90,
-          borderRadius: BorderRadius.circular(18),
-          child: TonalButton(
-            onPressed: () => _openSidebar(context),
-            child: const Icon(Glyphs.menu),
-          ),
+    return EtaScaffold(
+      leading: AppBarActionButton(
+        data: IconButtonData(
+          glyph: EtaGlyphs.menu,
+          onPressed: () => _openSidebar(context),
         ),
-        title: OpenContainer(
-          transition: OpenContainerTransition.zoom,
-          openBuilder: (_) => GlassWorkshopPage(bridge: bridge),
-          closedBuilder: (_, open) => GestureDetector(
-            onTap: open,
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Flexible(
-                  child: Text(
-                    bridge.currentModelName,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-                const SizedBox(width: 4),
-                Icon(Glyphs.sparkles, size: 15, color: colors.primary),
-              ],
-            ),
-          ),
-        ),
-        actions: [
-          PrismSpringPress(
-            pressedScale: 0.90,
-            borderRadius: BorderRadius.circular(18),
-            child: TonalButton(
-              onPressed: () {
-                bridge.invokeAction('createConversation');
-                PrismGlassBanner.show(context, title: '已新建对话');
-              },
-              child: const Icon(Glyphs.add),
-            ),
-          ),
-          const SizedBox(width: 8),
-          OpenContainer(
-            transition: OpenContainerTransition.push,
-            openBuilder: (_) => SettingsPage(bridge: bridge),
-            closedBuilder: (_, open) => PrismSpringPress(
-              pressedScale: 0.90,
-              borderRadius: BorderRadius.circular(18),
-              child: TonalButton(
-                onPressed: open,
-                child: const Icon(Glyphs.settings),
-              ),
-            ),
-          ),
-        ],
       ),
+      title: OpenContainer(
+        transition: OpenContainerTransition.zoom,
+        openBuilder: (_, _) => GlassWorkshopPage(bridge: bridge),
+        closedBuilder: (_, open) => GestureDetector(
+          onTap: open,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  bridge.currentModelName,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: 4),
+              GlyphIcon(EtaGlyphs.sparkles, size: 15, color: colors.primary),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        AppBarActionButton(
+          data: IconButtonData(
+            glyph: EtaGlyphs.add,
+            onPressed: () {
+              bridge.invokeAction('createConversation');
+              PrismGlassBanner.show(context, title: '已新建对话');
+            },
+          ),
+        ),
+        OpenContainer(
+          transition: OpenContainerTransition.push,
+          openBuilder: (_, _) => SettingsPage(bridge: bridge),
+          closedBuilder: (_, open) => AppBarActionButton(
+            data: IconButtonData(glyph: EtaGlyphs.settings, onPressed: open),
+          ),
+        ),
+      ],
       body: Stack(
         children: [
           Positioned.fill(
@@ -83,13 +72,14 @@ class ChatHomePage extends StatelessWidget {
                       padding: const EdgeInsets.symmetric(horizontal: 28),
                       child: OpenContainer(
                         transition: OpenContainerTransition.zoom,
-                        openBuilder: (_) => GlassWorkshopPage(bridge: bridge),
+                        openBuilder: (_, _) =>
+                            GlassWorkshopPage(bridge: bridge),
                         closedBuilder: (_, open) => PrismSpringPress(
                           pressedScale: 0.96,
                           borderRadius: BorderRadius.circular(24),
                           onTap: open,
-                          child: LiquidGlass(
-                            borderRadius: BorderRadius.circular(24),
+                          child: GlassCard(
+                            radius: 24,
                             child: Padding(
                               padding: const EdgeInsets.all(20),
                               child: Column(
@@ -97,12 +87,13 @@ class ChatHomePage extends StatelessWidget {
                                 children: [
                                   Text(
                                     'Kairo Eta × Prism UI',
-                                    style: context.textTheme.titleLarge,
+                                    style: AppTextStyle.title2
+                                        .of(context, emphasized: true),
                                   ),
                                   const SizedBox(height: 8),
                                   Text(
                                     '轻点此卡片可缩放展开「液态玻璃工坊」，调试关闭 / 标准 / 增强透镜与弹簧物理动效。',
-                                    style: context.textTheme.bodyMedium,
+                                    style: AppTextStyle.body.of(context),
                                     textAlign: TextAlign.center,
                                   ),
                                 ],
@@ -115,17 +106,16 @@ class ChatHomePage extends StatelessWidget {
                   )
                 : PrismListView(
                     padding: const EdgeInsets.fromLTRB(14, 14, 14, 130),
-                    children: [
-                      for (int i = 0; i < bridge.messages.length; i++) ...[
-                        PrismChatBubble(
-                          message: bridge.messages[i],
-                          bridge: bridge,
-                          isLastStreaming: i == bridge.messages.length - 1 &&
-                              bridge.messages[i].isStreaming,
-                        ),
-                        const SizedBox(height: 10),
-                      ],
-                    ],
+                    itemCount: bridge.messages.length,
+                    itemBuilder: (context, i) => Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: PrismChatBubble(
+                        message: bridge.messages[i],
+                        bridge: bridge,
+                        isLastStreaming: i == bridge.messages.length - 1 &&
+                            bridge.messages[i].isStreaming,
+                      ),
+                    ),
                   ),
           ),
           PositionedDirectional(
@@ -143,7 +133,7 @@ class ChatHomePage extends StatelessWidget {
   }
 
   void _openSidebar(BuildContext context) {
-    showPrismSheet(
+    showSheet(
       context: context,
       builder: (sheetCtx) => Padding(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
@@ -154,7 +144,10 @@ class ChatHomePage extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('会话列表', style: context.textTheme.titleMedium),
+                Text(
+                  '会话列表',
+                  style: AppTextStyle.headline.of(context, emphasized: true),
+                ),
                 FilledButton(
                   onPressed: () {
                     bridge.invokeAction('createConversation');
@@ -172,14 +165,14 @@ class ChatHomePage extends StatelessWidget {
                 child: Text('暂无历史会话'),
               )
             else
-              ListGroup(
+              GroupCard(
                 children: [
                   for (final conv in bridge.conversations.take(20))
-                    ListRow(
+                    TapRow(
                       title: Text(conv.title),
                       subtitle: conv.isRunning ? const Text('运行中…') : null,
                       trailing: conv.id == bridge.currentConversationId
-                          ? const Icon(Glyphs.check)
+                          ? const GlyphIcon(Glyphs.check)
                           : null,
                       onTap: () {
                         bridge.invokeAction(

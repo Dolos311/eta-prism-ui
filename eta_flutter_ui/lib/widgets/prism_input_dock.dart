@@ -1,5 +1,7 @@
 import 'package:flutter/widgets.dart';
+import 'package:prism_ui/icons/icons.dart';
 import 'package:prism_ui/prism_ui.dart';
+import 'eta_widgets.dart';
 import '../bridge/eta_bridge.dart';
 import 'prism_glass_banner.dart';
 import 'prism_spring_press.dart';
@@ -8,7 +10,7 @@ enum _HomeExpandPanel { none, toolsAndAttach, modelAndStyle }
 
 /// Floating LiquidGlass input dock with the two spring-expanding home panels:
 /// 1) Attachments / Native Browser / PTY Terminal quick launcher
-/// 2) Model / Reasoning effort / 3-tier LiquidGlassMode quick switcher
+/// 2) Model / Reasoning effort / 3-tier EtaGlassMode quick switcher
 class PrismInputDock extends StatefulWidget {
   const PrismInputDock({super.key, required this.bridge});
   final EtaBridge bridge;
@@ -62,6 +64,7 @@ class _PrismInputDockState extends State<PrismInputDock> {
                   key: ValueKey(_activePanel),
                   padding: const EdgeInsets.only(bottom: 10),
                   child: LiquidGlass(
+                    style: LiquidGlassStyle.regular(colors),
                     borderRadius: BorderRadius.circular(24),
                     child: Padding(
                       padding: const EdgeInsets.all(14),
@@ -73,19 +76,20 @@ class _PrismInputDockState extends State<PrismInputDock> {
                 ),
         ),
         LiquidGlass(
+          style: LiquidGlassStyle.regular(colors),
           borderRadius: BorderRadius.circular(28),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: [
                 _SpringIconButton(
-                  glyph: Glyphs.add,
+                  glyph: EtaGlyphs.add,
                   active: _activePanel == _HomeExpandPanel.toolsAndAttach,
                   onTap: () => _togglePanel(_HomeExpandPanel.toolsAndAttach),
                 ),
                 const SizedBox(width: 6),
                 _SpringIconButton(
-                  glyph: Glyphs.sparkles,
+                  glyph: EtaGlyphs.sparkles,
                   active: _activePanel == _HomeExpandPanel.modelAndStyle,
                   onTap: () => _togglePanel(_HomeExpandPanel.modelAndStyle),
                 ),
@@ -93,7 +97,9 @@ class _PrismInputDockState extends State<PrismInputDock> {
                 Expanded(
                   child: TextField(
                     controller: _controller,
-                    placeholder: '向 Kairo Eta 提问或下达指令…',
+                    decoration: const InputDecoration.collapsed(
+                      hintText: '向 Kairo Eta 提问或下达指令…',
+                    ),
                     maxLines: 4,
                     minLines: 1,
                     onSubmitted: (_) => _submit(),
@@ -129,7 +135,7 @@ class _PrismInputDockState extends State<PrismInputDock> {
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text('工具与原生入口', style: context.textTheme.labelMedium),
+        Text('工具与原生入口', style: AppTextStyle.subheadline.of(context, emphasized: true)),
         const SizedBox(height: 10),
         Wrap(
           spacing: 10,
@@ -140,16 +146,16 @@ class _PrismInputDockState extends State<PrismInputDock> {
               borderRadius: BorderRadius.circular(14),
               child: TonalButton(
                 onPressed: () => widget.bridge.invokeAction('pickImage'),
-                child: const Text('图片附件'),
-              ),
+                label: '图片附件',
+                ),
             ),
             PrismSpringPress(
               pressedScale: 0.94,
               borderRadius: BorderRadius.circular(14),
               child: TonalButton(
                 onPressed: () => widget.bridge.invokeAction('pickFile'),
-                child: const Text('文件附件'),
-              ),
+                label: '文件附件',
+                ),
             ),
             PrismSpringPress(
               pressedScale: 0.94,
@@ -157,8 +163,8 @@ class _PrismInputDockState extends State<PrismInputDock> {
               child: TonalButton(
                 onPressed: () =>
                     widget.bridge.invokeAction('openNativeTerminal'),
-                child: const Text('PTY 终端'),
-              ),
+                label: 'PTY 终端',
+                ),
             ),
             PrismSpringPress(
               pressedScale: 0.94,
@@ -166,8 +172,8 @@ class _PrismInputDockState extends State<PrismInputDock> {
               child: TonalButton(
                 onPressed: () =>
                     widget.bridge.invokeAction('openNativeBrowser'),
-                child: const Text('内置浏览器'),
-              ),
+                label: '内置浏览器',
+                ),
             ),
           ],
         ),
@@ -184,7 +190,7 @@ class _PrismInputDockState extends State<PrismInputDock> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text('模型：${widget.bridge.currentModelName}',
-                style: context.textTheme.labelMedium),
+                style: AppTextStyle.subheadline.of(context, emphasized: true)),
             TextButton(
               onPressed: () => widget.bridge.invokeAction('openModelPicker'),
               child: const Text('切换模型'),
@@ -199,37 +205,23 @@ class _PrismInputDockState extends State<PrismInputDock> {
             PrismGlassBanner.show(context, title: '推理强度已切换为 $effort');
           },
           segments: const [
-            SegmentedControlSegment(value: 'off', label: Text('关闭思考')),
-            SegmentedControlSegment(value: 'low', label: Text('轻度')),
-            SegmentedControlSegment(value: 'medium', label: Text('均衡')),
-            SegmentedControlSegment(value: 'high', label: Text('深度')),
+            ('off', '关闭思考'),
+            ('low', '轻度'),
+            ('medium', '均衡'),
+            ('high', '深度'),
           ],
         ),
         const SizedBox(height: 10),
-        SegmentedControl<LiquidGlassMode>(
+        SegmentedControl<EtaGlassMode>(
           value: widget.bridge.glassMode,
           onChanged: (mode) {
             widget.bridge.setGlassMode(mode);
-            final label = switch (mode) {
-              LiquidGlassMode.none => '关闭',
-              LiquidGlassMode.standard => '标准玻璃',
-              LiquidGlassMode.ultra => '增强透镜',
-            };
-            PrismGlassBanner.show(context, title: '液态玻璃：$label');
+            PrismGlassBanner.show(context, title: '液态玻璃：${mode.label}');
           },
           segments: const [
-            SegmentedControlSegment(
-              value: LiquidGlassMode.none,
-              label: Text('关闭'),
-            ),
-            SegmentedControlSegment(
-              value: LiquidGlassMode.standard,
-              label: Text('标准玻璃'),
-            ),
-            SegmentedControlSegment(
-              value: LiquidGlassMode.ultra,
-              label: Text('增强透镜'),
-            ),
+            (EtaGlassMode.none, '关闭'),
+            (EtaGlassMode.standard, '标准玻璃'),
+            (EtaGlassMode.ultra, '增强透镜'),
           ],
         ),
       ],
@@ -266,7 +258,7 @@ class _SpringIconButton extends StatelessWidget {
           shape: BoxShape.circle,
         ),
         alignment: Alignment.center,
-        child: Icon(
+        child: GlyphIcon(
           glyph,
           size: 18,
           color: active ? colors.primary : colors.onSurface,
